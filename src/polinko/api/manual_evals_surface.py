@@ -1078,17 +1078,17 @@ def build_manual_evals_surface_payload(
 
     try:
         conn = sqlite3.connect(f"file:{target_db}?mode=ro", uri=True)
-    except sqlite3.Error as exc:
+    except sqlite3.Error:
         data_freshness = _unavailable_data_freshness_payload(
             db_path=target_db,
-            error=f"db_open_error: {exc}",
+            error="db_open_error: evidence database unavailable",
         )
         source_first = empty_source_first_payload()
         source_first["data_freshness"] = data_freshness
         return {
             "available": False,
             "db_path": str(target_db),
-            "error": f"db_open_error: {exc}",
+            "error": "db_open_error: evidence database unavailable",
             "updated_at": datetime.now(tz=timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
             "summary": {
                 "sessions": 0,

@@ -86,6 +86,23 @@ Use this doc for operator procedure.
 10. For rendered UI checks, use the QA browser / DevTools MCP path. Playwright
     stays a separate explicit local-browser helper surface.
 
+## API Access Boundary
+
+Local requests use loopback peers and explicit local Host headers. Browser
+requests must use the API's own origin. Remote API access requires a separate
+random `POLINKO_SERVER_API_KEY` of at least 32 characters and the service hostname
+in `POLINKO_ALLOWED_HOSTS`. Send the token in `Authorization: Bearer`; terminate
+HTTPS at the deployment boundary. Health checks remain available without the
+key on an allowed host. The local-only default keeps the existing workbench flow.
+
+`make docker-run` publishes to `127.0.0.1` by default through `DOCKER_BIND`.
+Widening that binding also requires the remote authentication configuration.
+
+Image reads are limited to the tracked evidence directories, `.local`, and any
+explicit directories in `POLINKO_VIZ_IMAGE_ROOTS` (platform path separator).
+Paths are resolved before containment checks, so symlinks cannot escape those
+roots. Add an approved source-image directory when reviewing external evidence.
+
 ## Environment Doctor
 
 1. Run:

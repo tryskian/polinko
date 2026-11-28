@@ -25,6 +25,7 @@ from openai import (
 from pydantic import BaseModel, Field
 
 from polinko.config import AppConfig
+from polinko.api.access import access_error, evidence_path
 from polinko.api.eval_viz import (
     build_pass_fail_viz_payload,
     render_pass_fail_viz_html,
@@ -3118,6 +3119,9 @@ def create_app(config: AppConfig) -> FastAPI:
 
     @app.middleware("http")
     async def request_logging(request: Request, call_next):
+        denied = access_error(request, config)
+        if denied is not None:
+            return denied
         request_id = request.headers.get("x-request-id", str(uuid.uuid4()))
         request.state.request_id = request_id
         start = time.perf_counter()
@@ -3188,11 +3192,12 @@ def create_app(config: AppConfig) -> FastAPI:
 
     @app.get("/viz/pass-fail/image")
     def pass_fail_viz_image(path: str) -> FileResponse:
-        resolved = Path(path).expanduser()
-        if not resolved.is_absolute():
-            resolved = (Path.cwd() / resolved).resolve()
-        else:
-            resolved = resolved.resolve()
+        image_roots = (
+            *_VIZ_ARTIFACT_ALLOWED_ROOTS,
+            _REPO_ROOT / ".local",
+            *(Path(root).expanduser().resolve() for root in config.viz_image_roots),
+        )
+        resolved = evidence_path(path, image_roots, _REPO_ROOT)
 
         allowed_suffixes = {
             ".png",
@@ -3214,24 +3219,9 @@ def create_app(config: AppConfig) -> FastAPI:
 
     @app.get("/viz/pass-fail/artifact")
     def pass_fail_viz_artifact(path: str) -> FileResponse:
-        requested = Path(path).expanduser()
-        if not requested.is_absolute():
-            resolved = (_REPO_ROOT / requested).resolve()
-        else:
-            resolved = requested.resolve()
-
+        resolved = evidence_path(path, _VIZ_ARTIFACT_ALLOWED_ROOTS, _REPO_ROOT)
         if not resolved.is_file():
             raise HTTPException(status_code=404, detail="Artifact file not found.")
-
-        allowed = any(
-            root == resolved or root in resolved.parents
-            for root in _VIZ_ARTIFACT_ALLOWED_ROOTS
-        )
-        if not allowed:
-            raise HTTPException(
-                status_code=403,
-                detail="Artifact path is outside the tracked viz surface.",
-            )
 
         allowed_suffixes = {".json", ".md", ".svg", ".png", ".jpg", ".jpeg", ".webp"}
         if resolved.suffix.lower() not in allowed_suffixes:

@@ -30,7 +30,7 @@ jobs:
       - name: Build hygiene
         env:
           OPENAI_API_KEY: sk-test-key-123456789012345
-          POLINKO_SERVER_API_KEY: test-server-key
+          POLINKO_SERVER_API_KEY: test-server-key-for-offline-ci-only-123456
         run: make build-hygiene-core PYTHON=python
 
   markdownlint:
@@ -67,7 +67,7 @@ jobs:
       - name: Unit tests
         env:
           OPENAI_API_KEY: sk-test-key-123456789012345
-          POLINKO_SERVER_API_KEY: test-server-key
+          POLINKO_SERVER_API_KEY: test-server-key-for-offline-ci-only-123456
         run: make ci-test PYTHON=python
 
   python-style:

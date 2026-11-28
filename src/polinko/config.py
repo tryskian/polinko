@@ -49,6 +49,9 @@ class AppConfig:
     personalization_default_memory_scope: str
     clip_proxy_file_search_enabled: bool
     chat_harness_default_mode: Literal["live", "fixture"]
+    server_api_key: str | None = None
+    allowed_hosts: tuple[str, ...] = ("127.0.0.1", "localhost", "::1")
+    viz_image_roots: tuple[str, ...] = ()
 
 
 def _looks_like_placeholder(value: str) -> bool:
@@ -188,6 +191,29 @@ def _validate_vector_embedding_provider(
 
 def load_config(dotenv_path: str = ".env") -> AppConfig:
     load_dotenv(dotenv_path=dotenv_path)
+
+    server_api_key = _read_env("POLINKO_SERVER_API_KEY")
+    if server_api_key is not None and len(server_api_key) < 32:
+        raise RuntimeError(
+            "POLINKO_SERVER_API_KEY must contain at least 32 characters."
+        )
+    allowed_hosts = tuple(
+        value.strip().lower()
+        for value in (
+            _read_env("POLINKO_ALLOWED_HOSTS", "127.0.0.1,localhost,::1") or ""
+        ).split(",")
+    )
+    if any(
+        not value or any(char in value for char in "/*@ ") for value in allowed_hosts
+    ):
+        raise RuntimeError(
+            "POLINKO_ALLOWED_HOSTS requires explicit hostnames without wildcards."
+        )
+    viz_image_roots = tuple(
+        value.strip()
+        for value in (_read_env("POLINKO_VIZ_IMAGE_ROOTS", "") or "").split(os.pathsep)
+        if value.strip()
+    )
 
     openai_api_key = _validate_openai_api_key(_read_env("OPENAI_API_KEY"))
     log_level = (_read_env("POLINKO_LOG_LEVEL", "INFO") or "INFO").upper()
@@ -381,4 +407,7 @@ def load_config(dotenv_path: str = ".env") -> AppConfig:
         personalization_default_memory_scope=personalization_default_memory_scope,
         clip_proxy_file_search_enabled=clip_proxy_file_search_enabled,
         chat_harness_default_mode=chat_harness_default_mode,
+        server_api_key=server_api_key,
+        allowed_hosts=allowed_hosts,
+        viz_image_roots=viz_image_roots,
     )

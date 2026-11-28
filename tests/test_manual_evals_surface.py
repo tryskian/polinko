@@ -5,6 +5,7 @@ import sqlite3
 import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from unittest.mock import patch
 
 from polinko.api.manual_eval_contracts import (
     MANUAL_EVALS_DB_SCHEMA_VERSION,
@@ -20,6 +21,19 @@ _PNG_1X1 = base64.b64decode(
 
 
 class ManualEvalsSurfaceTests(unittest.TestCase):
+    def test_database_failure_hides_internal_exception_details(self) -> None:
+        with TemporaryDirectory() as directory:
+            db = Path(directory) / "evidence.db"
+            db.touch()
+            with patch(
+                "polinko.api.manual_evals_surface.sqlite3.connect",
+                side_effect=sqlite3.Error("private-internal-database-detail"),
+            ):
+                payload = build_manual_evals_surface_payload(db_path=db)
+        self.assertFalse(payload["available"])
+        self.assertNotIn("private-internal-database-detail", json.dumps(payload))
+        self.assertIn("db_open_error", payload["error"])
+
     def test_returns_unavailable_when_db_missing(self) -> None:
         payload = build_manual_evals_surface_payload(
             db_path=Path("/tmp/non-existent-manual-evals.db"),
