@@ -96,7 +96,9 @@ HTTPS at the deployment boundary. Health checks remain available without the
 key on an allowed host. The local-only default keeps the existing workbench flow.
 
 `make docker-run` publishes to `127.0.0.1` by default through `DOCKER_BIND`.
-Widening that binding also requires the remote authentication configuration.
+Docker clients arrive through the bridge network and require the server token,
+even when the published port is local. Widening the binding retains that
+authentication requirement.
 
 Image reads are limited to the tracked evidence directories, `.local`, and any
 explicit directories in `POLINKO_VIZ_IMAGE_ROOTS` (platform path separator).
