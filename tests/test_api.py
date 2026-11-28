@@ -94,7 +94,14 @@ class PolinkoApiTests(unittest.TestCase):
             os.path.join(self.tmpdir.name, "test-history.db")
         )
         deps.metrics = create_runtime_metrics()
-        self.client = TestClient(server.app)
+        self.client = TestClient(
+            server.app,
+            base_url="http://127.0.0.1",
+            client=("127.0.0.1", 50000),
+            headers={"Authorization": f"Bearer {server.config.server_api_key}"}
+            if server.config.server_api_key
+            else {},
+        )
 
     def tearDown(self) -> None:
         try:

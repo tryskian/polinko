@@ -2,9 +2,17 @@
 
 # Project State
 
-Last updated: 2026-10-03
+Last updated: 2026-11-28
 
 ## Current Truth
+
+- API security maintenance (28 November): local access requires a loopback peer,
+  an explicit local Host and a same-origin browser request. Remote access requires
+  `POLINKO_SERVER_API_KEY` and explicit `POLINKO_ALLOWED_HOSTS`; Docker publishes
+  to loopback by default. Image and artifact reads resolve symlinks and stay
+  within approved evidence roots. Extra image directories use
+  `POLINKO_VIZ_IMAGE_ROOTS`. Database failures return a generic diagnostic.
+  Research instructions, judgments and retained evidence remain unchanged.
 
 - Backend-first runtime remains canonical:
   - FastAPI API + chat-facing manual eval workbench endpoints are active

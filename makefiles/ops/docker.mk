@@ -9,4 +9,4 @@ docker-build:
 docker-run:
 	@$(call repo_activity,make docker-run,docker-run)
 	@$(PYTHON) -m tools.require_command --command "$(DOCKER)" --label "docker helper"
-	$(DOCKER) run --rm -p $(DOCKER_PORT):8000 --env-file $(ENV_FILE) $(DOCKER_IMAGE)
+	$(DOCKER) run --rm -p $(DOCKER_BIND):$(DOCKER_PORT):8000 --env-file $(ENV_FILE) $(DOCKER_IMAGE)
